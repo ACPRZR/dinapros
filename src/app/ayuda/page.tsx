@@ -3,19 +3,19 @@ import Link from "next/link";
 const items = [
   {
     title: "Registrar una incidencia",
-    desc: 'Cuando ocurra un evento adverso en un centro poblado (inundación, huaico, derrumbe, etc.), ingresa al sistema y selecciona «Registrar Afectación». El asistente te guía paso a paso: ubicación, tipo de afectación, hogares afectados, necesidad prioritaria, fecha y observaciones.',
+    desc: 'Cuando ocurra un evento adverso (inundación, huaico, derrumbe, etc.), ingresa al sistema y selecciona «Registrar Afectación». El asistente te guía paso a paso: ubicación (departamento, provincia, distrito, centro poblado y región), uno o más tipos de afectación, hogares afectados y necesidades principales, fecha y detalle del suceso.',
   },
   {
     title: "Registrar entrega de ayuda",
-    desc: 'Cuando se entregue o recepcione asistencia humanitaria, selecciona «Registrar Entrega de Ayuda». Indica el centro poblado receptor, categoría de ayuda, organización que la entrega, número de personas alcanzadas y fecha.',
+    desc: 'Cuando se entregue o recepcione asistencia humanitaria, selecciona «Registrar Entrega de Ayuda». Puedes vincularla directamente con el código de una incidencia registrada (para cargar automáticamente su ubicación y región) o indicar el destino manualmente, junto con la categoría de ayuda, organización, personas alcanzadas, fecha y detalle del suceso.',
   },
   {
     title: "Consultar la Agenda de Brigadas",
-    desc: 'Accede al menú superior y selecciona «Agenda de Brigadas». Puedes filtrar por sector o buscar por nombre, teléfono o código BRI para ver el responsable y todos los miembros de cada brigada.',
+    desc: 'Accede al menú superior y selecciona «Agenda de Brigadas». Puedes filtrar por departamento o región, o buscar por nombre, teléfono o código BRI para ver el responsable y todos los miembros de cada brigada.',
   },
   {
     title: "Código de Auditoría",
-    desc: "Al guardar cada registro, el sistema genera automáticamente un código único (INC-2026-NNNNN para incidencias, AYU-2026-NNNNN para ayudas, BRI-2026-NNNNN para brigadas). Guarda este código para hacer seguimiento.",
+    desc: "Al guardar cada registro, el sistema genera automáticamente un código único (INC-2026-NNNNN para incidencias, AYU-2026-NNNNN para ayudas, BRI-2026-NNNNN para brigadas). Guarda este código para hacer seguimiento o vincular entregas de ayuda.",
   },
 ];
 

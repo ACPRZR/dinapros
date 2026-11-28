@@ -21,9 +21,13 @@ export type Sector = {
 
 export type CentroPoblado = {
   id: string;
-  sector_id: string;
+  sector_id: string | null;
   nombre: string;
   codigo_territorial: string | null;
+  departamento: string | null;
+  provincia: string | null;
+  distrito: string | null;
+  ubigeo_distrito: string | null;
   activo: boolean;
   created_at: string;
 };
@@ -31,10 +35,17 @@ export type CentroPoblado = {
 export type Incidencia = {
   id: string;
   codigo_auditoria: string;
-  centro_poblado_id: string;
+  centro_poblado_id: string | null;
+  departamento: string | null;
+  provincia: string | null;
+  distrito: string | null;
+  centro_poblado: string | null;
+  region_eclesiastica: string | null;
   tipo_afectacion: string;
+  tipos_afectacion: string[] | null;
   cantidad_hogares: number;
   necesidad_principal: string;
+  necesidades_principales: string[] | null;
   fecha_evento: string;
   observaciones: string | null;
   created_at: string;
@@ -44,7 +55,14 @@ export type Incidencia = {
 export type Ayuda = {
   id: string;
   codigo_auditoria: string;
-  centro_poblado_id: string;
+  centro_poblado_id: string | null;
+  departamento: string | null;
+  provincia: string | null;
+  distrito: string | null;
+  centro_poblado: string | null;
+  region_eclesiastica: string | null;
+  incidencia_id: string | null;
+  incidencia_codigo: string | null;
   categoria_ayuda: string;
   organizacion: string;
   fecha_entrega: string;

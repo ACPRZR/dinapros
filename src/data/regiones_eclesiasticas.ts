@@ -28,3 +28,42 @@ export const REGIONES_ECLESIASTICAS: Record<string, string[]> = {
 };
 
 export const DEPARTAMENTOS_LIST = Object.keys(REGIONES_ECLESIASTICAS);
+
+export function normalizeGeoText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+const CANONICAL_DEPARTAMENTO_MAP: Record<string, string> = Object.fromEntries(
+  DEPARTAMENTOS_LIST.map((dep) => [normalizeGeoText(dep), dep]),
+);
+
+export function normalizeDepartamentoCanonico(
+  departamento: string,
+  provincia?: string,
+): string {
+  if (provincia && normalizeGeoText(provincia) === "callao") {
+    return "Callao";
+  }
+
+  const normalized = normalizeGeoText(departamento);
+  if (!normalized) return "";
+
+  return CANONICAL_DEPARTAMENTO_MAP[normalized] ?? departamento.trim();
+}
+
+export function getRegionesPorUbicacion(
+  departamento: string,
+  provincia?: string,
+): string[] {
+  if (!departamento && !provincia) return [];
+  const canonico = normalizeDepartamentoCanonico(departamento, provincia);
+  return REGIONES_ECLESIASTICAS[canonico] ?? [];
+}
+
+export const TODAS_LAS_REGIONES: string[] = Array.from(
+  new Set(Object.values(REGIONES_ECLESIASTICAS).flat()),
+).sort((a, b) => a.localeCompare(b, "es"));
