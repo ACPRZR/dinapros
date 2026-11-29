@@ -133,7 +133,7 @@ export default function ScrollSyncShowcase({
               </p>
               <Link
                 href={items[active].href}
-                className="inline-flex items-center gap-2 bg-accent text-fg font-semibold rounded-lg px-6 py-3 text-sm w-fit hover:bg-hover hover:text-surface transition-colors mt-4"
+                className="inline-flex items-center gap-2 bg-accent text-fg font-semibold rounded-lg px-6 py-3 text-sm w-fit hover:bg-hover hover:text-base transition-colors mt-4"
               >
                 Acceder
                 <ArrowRight className="w-4 h-4" />
@@ -164,7 +164,7 @@ export default function ScrollSyncShowcase({
             </p>
             <Link
               href={item.href}
-              className="inline-flex items-center gap-2 bg-accent text-fg font-semibold rounded-lg px-6 py-3 text-sm w-fit hover:bg-hover hover:text-surface transition-colors mt-2"
+              className="inline-flex items-center gap-2 bg-accent text-fg font-semibold rounded-lg px-6 py-3 text-sm w-fit hover:bg-hover hover:text-base transition-colors mt-2"
             >
               Acceder
               <ArrowRight className="w-4 h-4" />

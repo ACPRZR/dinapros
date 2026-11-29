@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Shield, UserPlus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export default function RegistrarPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -49,20 +50,15 @@ export default function RegistrarPage() {
 
   if (success) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-[#E5F0FD] via-[#EFF5FC] to-[#F8FBFF] px-4">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-blue-100/90 p-8 text-center shadow-xl shadow-blue-900/10">
-          <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto mb-4">
-            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
-          </div>
-          <h1 className="text-xl font-extrabold text-slate-900 mb-2">
-            Registro exitoso
-          </h1>
-          <p className="text-sm text-dim mb-6 leading-relaxed">
-            Revisa tu correo para confirmar tu cuenta. Luego podrás ingresar a la plataforma.
+      <main className="min-h-screen flex flex-col items-center justify-center bg-base px-4">
+        <div className="w-full max-w-sm bg-card rounded-2xl border border-edge p-8 text-center">
+          <h1 className="text-xl font-bold text-fg mb-2">¡Registro exitoso!</h1>
+          <p className="text-sm text-dim mb-6">
+            Revisa tu correo para confirmar tu cuenta. Luego podrás ingresar.
           </p>
           <Link
             href="/ingresar"
-            className="inline-block w-full bg-[#1D5FD6] hover:bg-[#174DB3] text-white font-bold rounded-xl py-3.5 px-6 shadow-sm shadow-blue-600/25 transition-colors"
+            className="inline-block bg-accent text-fg font-semibold rounded-lg py-2.5 px-6 hover:bg-hover hover:text-base transition-colors"
           >
             Ir a Ingresar
           </Link>
@@ -72,40 +68,23 @@ export default function RegistrarPage() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col bg-gradient-to-b from-[#E5F0FD] via-[#EFF5FC] to-[#F8FBFF]">
-      <header className="px-5 sm:px-6 py-4 max-w-5xl w-full mx-auto">
+    <main className="min-h-screen flex flex-col bg-base">
+      <header className="px-6 py-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 font-semibold text-accent-text text-sm hover:text-[#123A7E] transition-colors"
+          className="font-bold text-fg text-sm hover:text-accent transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Volver a LADP te ayuda
+          ← LADP te ayuda
         </Link>
       </header>
 
-      <div className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-blue-100/90 shadow-xl shadow-blue-900/10 p-7 sm:p-8">
-          <div className="flex flex-col items-center text-center mb-7">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#164185] to-[#1D5FD6] text-white flex items-center justify-center shadow-md shadow-blue-600/25 mb-4">
-              <Shield className="w-7 h-7" />
-            </div>
-            <span className="text-xs font-bold uppercase tracking-wider text-accent-text">
-              Nueva cuenta
-            </span>
-            <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
-              Registrarse
-            </h1>
-            <p className="text-sm text-dim mt-1">
-              Crea tu acceso para registrar incidencias y entregas de ayuda.
-            </p>
-          </div>
+      <div className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-sm bg-card rounded-2xl border border-edge p-8">
+          <h1 className="text-2xl font-bold text-fg mb-6">Registrarse</h1>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label
-                className="text-sm font-semibold text-slate-700"
-                htmlFor="email"
-              >
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-fg" htmlFor="email">
                 Correo electrónico
               </label>
               <input
@@ -115,16 +94,12 @@ export default function RegistrarPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nombre@ejemplo.com"
-                className="bg-slate-50/70 focus:bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#1D5FD6] focus:ring-4 focus:ring-blue-100 transition-all"
+                className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                className="text-sm font-semibold text-slate-700"
-                htmlFor="password"
-              >
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-fg" htmlFor="password">
                 Contraseña
               </label>
               <input
@@ -134,16 +109,12 @@ export default function RegistrarPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
-                className="bg-slate-50/70 focus:bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#1D5FD6] focus:ring-4 focus:ring-blue-100 transition-all"
+                className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                className="text-sm font-semibold text-slate-700"
-                htmlFor="confirm"
-              >
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-fg" htmlFor="confirm">
                 Confirmar contraseña
               </label>
               <input
@@ -153,13 +124,12 @@ export default function RegistrarPage() {
                 autoComplete="new-password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                placeholder="Repite tu contraseña"
-                className="bg-slate-50/70 focus:bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#1D5FD6] focus:ring-4 focus:ring-blue-100 transition-all"
+                className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
               />
             </div>
 
             {error && (
-              <p className="text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5">
+              <p className="text-sm text-red-500 bg-red-500/10 rounded-lg px-3 py-2">
                 {error}
               </p>
             )}
@@ -167,19 +137,15 @@ export default function RegistrarPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 inline-flex items-center justify-center gap-2 bg-[#1D5FD6] hover:bg-[#174DB3] text-white font-bold rounded-xl py-3.5 text-sm shadow-sm shadow-blue-600/25 transition-colors disabled:opacity-50 cursor-pointer"
+              className="mt-2 bg-accent text-fg font-semibold rounded-lg py-2.5 hover:bg-hover hover:text-base transition-colors disabled:opacity-50"
             >
-              <UserPlus className="w-4 h-4" />
               {loading ? "Registrando…" : "Registrarse"}
             </button>
           </form>
 
           <p className="mt-6 text-sm text-dim text-center">
             ¿Ya tienes cuenta?{" "}
-            <Link
-              href="/ingresar"
-              className="text-accent-text font-semibold hover:underline"
-            >
+            <Link href="/ingresar" className="text-accent font-medium hover:underline">
               Ingresar
             </Link>
           </p>

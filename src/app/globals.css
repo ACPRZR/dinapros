@@ -1,59 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  /* Modern Royal Blue + Luminous Ice-Blue Reporting Palette */
-  --color-surface: #EFF5FC;       /* Soft sky-ice blue page canvas */
-  --color-card: #FFFFFF;          /* Pure crisp white elevated cards */
-  --color-navy: #0F2C59;          /* Deep institutional royal navy (headers/hero) */
-  --color-accent: #1D5FD6;        /* Vibrant royal blue primary CTA */
-  --color-accent-hover: #174DB3;  /* Crisp darker royal blue hover */
-  --color-accent-soft: #E8F1FD;   /* Soft blue tint for badges/pills/selected bg */
-  --color-accent-text: #1D4ED8;   /* High-contrast blue text on white/light surfaces */
-  --color-fg: #0F172A;            /* Crisp deep slate primary text (15:1 contrast) */
-  --color-dim: #475569;           /* Clean secondary slate text (7:1 WCAG AAA) */
-  --color-muted: #64748B;         /* Subtle metadata labels */
-  --color-edge: #D7E3F4;          /* Refined blue-tinted hairline borders */
-  --color-hover: #174DB3;
+  /* Paleta Global — Sistema Oscuro */
+  --color-base: #1D1D1F;
+  --color-fg: #FFFFFF;
+  --color-hover: #F5F5F7;
+  --color-accent: #0066CC;
+  --color-card: #262629;
+  --color-edge: rgba(255, 255, 255, 0.10);
+  --color-dim: rgba(255, 255, 255, 0.18);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-html {
-  color-scheme: light;
-  scrollbar-color: #BFD3EE #EFF5FC;
-  scrollbar-width: thin;
-}
-
 body {
-  background-color: var(--color-surface);
-  background-image: radial-gradient(
-    ellipse at top,
-    rgba(37, 99, 235, 0.08),
-    transparent 55%
-  );
-  background-attachment: fixed;
+  background-color: var(--color-base);
   color: var(--color-fg);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
-  min-height: 100vh;
-}
-
-/* Subtle light-blue scrollbars for tables and lists */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #EFF5FC;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #BFD3EE;
-  border-radius: 9999px;
-  border: 2px solid #EFF5FC;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #93B4E0;
 }

@@ -1,20 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import Link from "next/link";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowUpRight,
-  Clock,
-  Package,
-  RefreshCw,
-  Search,
-  Shield,
-  X,
-} from "lucide-react";
+import type { UserRole } from "@/types/database";
+import { ArrowUpRight, Users, Shield, AlertTriangle, Clock, Package, Activity } from "lucide-react";
 
 type Stats = {
   totalIncidencias: number;
@@ -43,97 +33,62 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "usuarios", label: "Usuarios y Roles" },
 ];
 
-async function fetchDashboardData() {
-  const supabase = createClient();
-
-  const [incRes, ayuRes, briRes, secRes] = await Promise.all([
-    supabase.from("incidencias").select("*", { count: "exact", head: true }),
-    supabase.from("ayudas").select("*", { count: "exact", head: true }),
-    supabase.from("brigadas").select("*", { count: "exact", head: true }),
-    supabase.from("sectores").select("*", { count: "exact", head: true }),
-  ]);
-
-  const [critRes, brigadaSectorsRes, recentRes, userListRes] =
-    await Promise.all([
-      supabase
-        .from("incidencias")
-        .select("*", { count: "exact", head: true })
-        .or(
-          "necesidad_principal.ilike.%Evacuación y rescate%,necesidad_principal.ilike.%Atención médica%",
-        ),
-      supabase.from("brigadas").select("sector_id"),
-      supabase
-        .from("incidencias")
-        .select("created_at")
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabase.rpc("get_users_with_roles"),
-    ]);
-
-  const covered = new Set(
-    (brigadaSectorsRes.data || [])
-      .map((b) => b.sector_id)
-      .filter((id): id is string => Boolean(id)),
-  ).size;
-
-  return {
-    stats: {
-      totalIncidencias: incRes.count || 0,
-      totalAyudas: ayuRes.count || 0,
-      totalBrigadas: briRes.count || 0,
-      totalSectores: secRes.count || 0,
-      criticalIncidencias: critRes.count || 0,
-      coveredSectores: covered,
-    } satisfies Stats,
-    recentInc: (recentRes.data || []) as { created_at: string }[],
-    users: ((userListRes.data as UserRow[]) || []) as UserRow[],
-  };
-}
-
 export default function PanelDeControlPage() {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("resumen");
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
   const [recentInc, setRecentInc] = useState<{ created_at: string }[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [roleError, setRoleError] = useState<string | null>(null);
 
-  const [last14Dates] = useState<string[]>(() => {
-    const days: string[] = [];
-    const now = Date.now();
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(now - i * 86400000);
-      days.push(d.toISOString().split("T")[0]);
-    }
-    return days;
-  });
-
   useEffect(() => {
-    let cancelled = false;
-    async function init() {
-      const result = await fetchDashboardData();
-      if (cancelled) return;
-      setStats(result.stats);
-      setRecentInc(result.recentInc);
-      setUsers(result.users);
-      setLoading(false);
-    }
-    init();
-    return () => {
-      cancelled = true;
-    };
+    loadData();
   }, []);
 
-  const handleRefreshDashboard = useCallback(async () => {
-    setRefreshing(true);
-    const result = await fetchDashboardData();
-    setStats(result.stats);
-    setRecentInc(result.recentInc);
-    setUsers(result.users);
-    setRefreshing(false);
-  }, []);
+  async function loadData() {
+    const supabase = createClient();
+
+    const [incRes, ayuRes, briRes, secRes] = await Promise.all([
+      supabase.from("incidencias").select("*", { count: "exact", head: true }),
+      supabase.from("ayudas").select("*", { count: "exact", head: true }),
+      supabase.from("brigadas").select("*", { count: "exact", head: true }),
+      supabase.from("sectores").select("*", { count: "exact", head: true }),
+    ]);
+
+    const { count: criticalCount } = await supabase
+      .from("incidencias")
+      .select("*", { count: "exact", head: true })
+      .or(
+        "necesidad_principal.ilike.%Evacuación y rescate%,necesidad_principal.ilike.%Atención médica%",
+      );
+
+    const { data: brigadaSectors } = await supabase
+      .from("brigadas")
+      .select("sector_id");
+
+    const covered = new Set(brigadaSectors?.map((b) => b.sector_id) || []).size;
+
+    const { data: recent } = await supabase
+      .from("incidencias")
+      .select("created_at")
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    const { data: userList } = await supabase.rpc("get_users_with_roles");
+
+    setStats({
+      totalIncidencias: incRes.count || 0,
+      totalAyudas: ayuRes.count || 0,
+      totalBrigadas: briRes.count || 0,
+      totalSectores: secRes.count || 0,
+      criticalIncidencias: criticalCount || 0,
+      coveredSectores: covered,
+    });
+    setRecentInc(recent || []);
+    setUsers((userList as UserRow[]) || []);
+    setLoading(false);
+  }
 
   async function toggleRole(userId: string, currentRole: string) {
     setRoleError(null);
@@ -146,17 +101,14 @@ export default function PanelDeControlPage() {
 
     if (error) {
       setRoleError(
-        error.message.includes("No autorizado") ||
-          error.message.includes("policy")
+        error.message.includes("No autorizado") || error.message.includes("policy")
           ? "No tienes permiso o es el último administrador."
           : "Error al cambiar el rol.",
       );
       return;
     }
 
-    setUsers((prev) =>
-      prev.map((u) => (u.user_id === userId ? { ...u, role: newRole } : u)),
-    );
+    setUsers(users.map((u) => (u.user_id === userId ? { ...u, role: newRole } : u)));
   }
 
   // --- Derived values ---
@@ -165,75 +117,55 @@ export default function PanelDeControlPage() {
       ? Math.round((stats.coveredSectores / stats.totalSectores) * 100)
       : 0;
 
-  const healthScore = stats
-    ? Math.min(
-        100,
-        Math.round(
-          (stats.totalSectores > 0
-            ? (stats.coveredSectores / stats.totalSectores) * 60
-            : 0) +
+  const healthScore =
+    stats
+      ? Math.min(
+          100,
+          Math.round(
+            (stats.totalSectores > 0
+              ? (stats.coveredSectores / stats.totalSectores) * 60
+              : 0) +
             (stats.totalIncidencias > 0
               ? (1 - stats.criticalIncidencias / stats.totalIncidencias) * 40
               : 40),
-        ),
-      )
-    : 0;
+          ),
+        )
+      : 0;
 
   const adminCount = users.filter((u) => u.role === "admin").length;
 
   // --- Trend data (last 14 days) ---
-  const trendData = useMemo(() => {
-    return last14Dates.map((dateStr) => ({
-      date: dateStr,
-      count: recentInc.filter((r) => r.created_at?.startsWith(dateStr)).length,
-    }));
-  }, [last14Dates, recentInc]);
+  const trendData = (() => {
+    const days: { date: string; count: number }[] = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split("T")[0];
+      const count = recentInc.filter(
+        (r) => r.created_at?.startsWith(dateStr),
+      ).length;
+      days.push({ date: dateStr, count });
+    }
+    return days;
+  })();
 
   const maxTrend = Math.max(...trendData.map((d) => d.count), 1);
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center p-6">
-        <p className="text-accent-text text-sm font-semibold">
-          Cargando panel de control…
-        </p>
+      <div className="flex-1 flex items-center justify-center">
+        <p className="text-dim text-sm">Cargando dashboard…</p>
       </div>
     );
   }
 
-  const slaPercent =
-    stats && stats.totalIncidencias > 0
-      ? Math.round(
-          ((stats.totalIncidencias - stats.criticalIncidencias) /
-            stats.totalIncidencias) *
-            100,
-        )
-      : 100;
-
   return (
     <div className="flex-1 flex flex-col">
-      {/* Royal Blue Gradient Header */}
-      <header className="sticky top-0 z-40 bg-gradient-to-r from-[#0F2C59] via-[#164185] to-[#1D56B3] text-white shadow-md shadow-blue-950/15 px-4 sm:px-6 py-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/paneladmin"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white bg-white/12 hover:bg-white/22 border border-white/25 rounded-xl px-3 py-1.5 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Panel
-          </Link>
-
-          <Link
-            href="/paneladmin"
-            className="inline-flex items-center gap-2 font-bold text-white text-sm sm:text-base hover:text-blue-100 transition-colors"
-          >
-            <span className="w-7 h-7 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center">
-              <Shield className="w-4 h-4" />
-            </span>
-            LADP te ayuda
-          </Link>
-
-          <div className="flex items-center gap-2 pl-2.5 border-l border-white/20">
+      {/* Header */}
+      <header className="bg-base border-b border-edge px-6 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <span className="font-bold text-fg text-sm">LADP te ayuda</span>
+          <div className="flex items-center gap-2">
             <div className="flex -space-x-2">
               {users
                 .filter((u) => u.role === "admin")
@@ -241,138 +173,99 @@ export default function PanelDeControlPage() {
                 .map((u) => (
                   <div
                     key={u.user_id}
-                    className="w-7 h-7 rounded-full bg-white text-[#123A7E] flex items-center justify-center text-xs font-bold border-2 border-[#164185]"
+                    className="w-8 h-8 rounded-full bg-accent text-fg flex items-center justify-center text-xs font-bold border-2 border-base"
                   >
                     {(u.email || "?").charAt(0).toUpperCase()}
                   </div>
                 ))}
               {adminCount > 3 && (
-                <div className="w-7 h-7 rounded-full bg-white/20 text-white flex items-center justify-center text-xs font-semibold border-2 border-[#164185]">
+                <div className="w-8 h-8 rounded-full bg-card text-dim flex items-center justify-center text-xs font-medium border-2 border-base">
                   +{adminCount - 3}
                 </div>
               )}
             </div>
             <button
-              type="button"
               onClick={() => setTab("usuarios")}
-              className="text-xs font-semibold text-blue-100 hover:text-white transition-colors cursor-pointer"
+              className="text-xs font-semibold text-accent hover:text-hover transition-colors"
             >
               + Gestionar roles
             </button>
           </div>
         </div>
 
-        {/* White Active Pill Tabs + Refresh */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:pb-0">
-          <nav className="flex items-center gap-1.5">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTab(t.key)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm whitespace-nowrap border transition-all cursor-pointer ${
-                  tab === t.key
-                    ? "bg-white text-[#123A7E] font-bold border-white shadow-sm"
-                    : "text-blue-100 font-medium border-transparent hover:text-white hover:bg-white/12"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-
-          {tab === "resumen" && (
+        {/* Pill tabs */}
+        <nav className="flex gap-1 overflow-x-auto">
+          {TABS.map((t) => (
             <button
-              type="button"
-              onClick={handleRefreshDashboard}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-white/12 hover:bg-white/22 border border-white/25 rounded-xl px-3 py-1.5 transition-colors cursor-pointer shrink-0"
-              title="Actualizar métricas"
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                tab === t.key
+                  ? "bg-accent text-fg"
+                  : "text-dim hover:bg-hover hover:text-base"
+              }`}
             >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
-              />
-              Actualizar
+              {t.label}
             </button>
-          )}
-        </div>
+          ))}
+        </nav>
       </header>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="flex-1 overflow-y-auto p-6">
         {/* TAB: Resumen */}
         {tab === "resumen" && stats && (
           <div className="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6">
             {/* Left column (60%) */}
-            <div className="lg:w-3/5 flex flex-col gap-5">
+            <div className="lg:w-3/5 flex flex-col gap-4">
               {/* Hero block */}
-              <div className="bg-white rounded-2xl border border-edge p-6 shadow-sm border-t-4 border-t-[#1D5FD6]">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="bg-card rounded-2xl border border-edge p-6">
+                <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-accent-text mb-2">
-                      Incidencias Activas
-                    </p>
-                    <p className="text-5xl font-extrabold text-slate-900 tabular-nums">
+                    <p className="text-sm text-dim mb-2">Incidencias Activas</p>
+                    <p className="text-5xl font-bold text-fg">
                       {stats.totalIncidencias}
                     </p>
-                    <p className="text-xs text-dim mt-1.5">
-                      Total de casos registrados en seguimiento
+                    <p className="text-xs text-dim mt-1">
+                      Total de casos en seguimiento
                     </p>
                   </div>
                   <div className="flex flex-col gap-2">
                     <button
-                      type="button"
                       onClick={() => router.push("/panel/incidencias")}
-                      className="bg-[#1D5FD6] hover:bg-[#174DB3] text-white text-sm font-bold rounded-xl px-4 py-2.5 transition-colors whitespace-nowrap shadow-sm shadow-blue-600/20 cursor-pointer"
+                      className="bg-accent text-fg text-sm font-semibold rounded-lg px-4 py-2 hover:bg-hover hover:text-base transition-colors whitespace-nowrap"
                     >
                       + Nuevo reporte
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTab("incidencias")}
-                      className="bg-accent-soft border border-blue-200 text-accent-text text-xs font-bold rounded-xl px-4 py-2 hover:bg-blue-100 transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      Ver tabla completa →
                     </button>
                   </div>
                 </div>
               </div>
 
               {/* KPI cards */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <KpiCard
                   icon={<Clock className="w-4 h-4" />}
-                  iconBox="bg-slate-100 text-slate-600"
                   label="Tiempo prom. respuesta"
                   value="—"
                   hint="Sin datos"
                 />
                 <KpiCard
                   icon={<Package className="w-4 h-4" />}
-                  iconBox="bg-emerald-50 text-emerald-600"
                   label="Ayudas registradas"
                   value={String(stats.totalAyudas)}
-                  hint="Total acumulado"
+                  hint="Total"
                 />
                 <KpiCard
                   icon={<AlertTriangle className="w-4 h-4" />}
-                  iconBox={
-                    stats.criticalIncidencias > 0
-                      ? "bg-rose-50 text-rose-600"
-                      : "bg-blue-50 text-blue-600"
-                  }
                   label="Casos críticos"
                   value={String(stats.criticalIncidencias)}
                   hint={
-                    stats.criticalIncidencias > 0
-                      ? "Atención urgente"
-                      : "Sin críticos"
+                    stats.criticalIncidencias > 0 ? "Atención urgente" : "Sin críticos"
                   }
                   urgent={stats.criticalIncidencias > 0}
                 />
                 <KpiCard
                   icon={<Shield className="w-4 h-4" />}
-                  iconBox="bg-blue-50 text-[#1D5FD6]"
                   label="Cobertura brigadas"
                   value={`${coberturaBrigadas}%`}
                   hint={`${stats.coveredSectores}/${stats.totalSectores} sectores`}
@@ -380,171 +273,131 @@ export default function PanelDeControlPage() {
               </div>
 
               {/* Health index */}
-              <div className="bg-white rounded-2xl border border-edge p-6 shadow-sm">
-                <div className="flex items-start justify-between gap-2 mb-4">
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">
-                      Índice de Salud Operativa
-                    </p>
-                    <p className="text-xs text-dim mt-0.5">
-                      Capacidad de respuesta, atención de incidencias y cobertura de
-                      ayuda en los últimos 30 días
-                    </p>
-                  </div>
-                  <p className="text-2xl font-extrabold text-slate-900 tabular-nums shrink-0">
-                    {healthScore}
-                    <span className="text-sm font-semibold text-muted">/100</span>
-                  </p>
-                </div>
-
-                <div className="flex items-end gap-1.5 h-32">
+              <div className="bg-card rounded-2xl border border-edge p-6">
+                <p className="text-sm font-semibold text-fg mb-1">
+                  Índice de Salud Operativa
+                </p>
+                <p className="text-xs text-dim mb-4">
+                  Capacidad de respuesta, atención de incidencias y cobertura de
+                  ayuda en los últimos 30 días
+                </p>
+                <div className="flex items-end gap-1 h-32">
                   {Array.from({ length: 20 }).map((_, i) => {
                     const range = i * 5;
                     const active = range <= healthScore;
                     return (
                       <div
                         key={i}
-                        className={`flex-1 rounded-t-md transition-colors ${
+                        className={`flex-1 rounded-t transition-colors ${
                           active && range >= 70
-                            ? "bg-[#1D5FD6]"
+                            ? "bg-accent"
                             : active
-                              ? "bg-blue-400"
-                              : "bg-slate-200"
+                              ? "bg-fg/30"
+                              : "bg-fg/5"
                         }`}
                         style={{ height: `${20 + i * 4}%` }}
                       />
                     );
                   })}
                 </div>
-                <div className="flex justify-between mt-2.5 text-[11px] font-medium text-slate-500">
+                <div className="flex justify-between mt-2 text-[10px] text-dim">
                   <span>Crítico</span>
                   <span>En riesgo</span>
                   <span>Estable</span>
                   <span>Fuerte</span>
-                  <span className="text-accent-text font-bold">Óptimo</span>
+                  <span className="text-accent">Óptimo</span>
                 </div>
+                <p className="text-2xl font-bold text-fg mt-3">{healthScore}/100</p>
               </div>
             </div>
 
             {/* Right column (40%) */}
-            <div className="lg:w-2/5 flex flex-col gap-5">
+            <div className="lg:w-2/5 flex flex-col gap-4">
               {/* SLA */}
-              <div className="bg-white rounded-2xl border border-edge p-5 shadow-sm">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <p className="text-sm font-semibold text-slate-700">
-                    Nivel de Resolución dentro del SLA
-                  </p>
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                    Estable
-                  </span>
-                </div>
-                <p className="text-4xl font-extrabold text-slate-900 tabular-nums">
-                  {slaPercent}%
+              <div className="bg-card rounded-2xl border border-edge p-5">
+                <p className="text-sm text-dim mb-2">
+                  Nivel de Resolución dentro del SLA
                 </p>
-                <div className="mt-3.5 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+                <p className="text-4xl font-bold text-fg">
+                  {stats.totalIncidencias > 0
+                    ? Math.round(
+                        ((stats.totalIncidencias - stats.criticalIncidencias) /
+                          stats.totalIncidencias) *
+                          100,
+                      )
+                    : 100}
+                  %
+                </p>
+                <p className="text-xs text-accent mt-1">Estable</p>
+                <div className="mt-3 h-2 bg-fg/10 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-[#1D5FD6] to-sky-500 rounded-full transition-all"
-                    style={{ width: `${slaPercent}%` }}
+                    className="h-full bg-accent rounded-full transition-all"
+                    style={{
+                      width: `${
+                        stats.totalIncidencias > 0
+                          ? Math.round(
+                              ((stats.totalIncidencias - stats.criticalIncidencias) /
+                                stats.totalIncidencias) *
+                                100,
+                            )
+                          : 100
+                      }%`,
+                    }}
                   />
                 </div>
               </div>
 
               {/* Brigade capacity gauge */}
-              <div className="bg-white rounded-2xl border border-edge p-5 shadow-sm">
-                <p className="text-sm font-semibold text-slate-700 mb-2">
+              <div className="bg-card rounded-2xl border border-edge p-5">
+                <p className="text-sm text-dim mb-2">
                   Capacidad de Brigadas en Campo
                 </p>
-                <div className="flex justify-center my-3">
+                <div className="flex justify-center my-4">
                   <Gauge percent={coberturaBrigadas} />
                 </div>
-                <div className="flex justify-around text-xs text-dim pt-2 border-t border-slate-100">
-                  <span>
-                    Desplegadas:{" "}
-                    <strong className="text-slate-900 tabular-nums">
-                      {stats.totalBrigadas}
-                    </strong>
-                  </span>
-                  <span>
-                    Sectores:{" "}
-                    <strong className="text-slate-900 tabular-nums">
-                      {stats.totalSectores}
-                    </strong>
-                  </span>
+                <div className="flex justify-around text-xs text-dim mt-2">
+                  <span>Desplegadas: {stats.totalBrigadas}</span>
+                  <span>Sectores: {stats.totalSectores}</span>
                 </div>
               </div>
 
               {/* Trend chart */}
-              <div className="bg-white rounded-2xl border border-edge p-5 shadow-sm">
+              <div className="bg-card rounded-2xl border border-edge p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div>
-                    <p className="text-sm font-bold text-slate-900">
+                    <p className="text-sm font-semibold text-fg">
                       Tendencia de Atenciones
                     </p>
-                    <p className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
+                    <p className="text-2xl font-bold text-fg mt-1">
                       {recentInc.length}
-                      <span className="text-xs text-muted font-medium ml-2">
-                        últimos 14 días
-                      </span>
+                      <span className="text-xs text-dim ml-2">últimos 14 días</span>
                     </p>
                   </div>
-                  <span className="w-9 h-9 rounded-xl bg-accent-soft text-[#1D5FD6] flex items-center justify-center">
-                    <ArrowUpRight className="w-5 h-5" />
-                  </span>
+                  <ArrowUpRight className="w-5 h-5 text-accent" />
                 </div>
-                <svg viewBox="0 0 280 84" className="w-full h-22">
-                  {/* Subtle light horizontal guide lines */}
-                  <line
-                    x1="0"
-                    y1="20"
-                    x2="280"
-                    y2="20"
-                    stroke="#E2E8F0"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                  />
-                  <line
-                    x1="0"
-                    y1="48"
-                    x2="280"
-                    y2="48"
-                    stroke="#E2E8F0"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                  />
-                  <line
-                    x1="0"
-                    y1="76"
-                    x2="280"
-                    y2="76"
-                    stroke="#CBD5E1"
-                    strokeWidth="1"
-                  />
+                <svg viewBox="0 0 280 80" className="w-full h-20">
                   <polyline
                     fill="none"
-                    stroke="#1D5FD6"
-                    strokeWidth="2.5"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
+                    stroke="#0066CC"
+                    strokeWidth="2"
                     points={trendData
                       .map((d, i) => {
-                        const x = 6 + (i / (trendData.length - 1)) * 268;
-                        const y = 74 - (d.count / maxTrend) * 60;
+                        const x = (i / (trendData.length - 1)) * 280;
+                        const y = 75 - (d.count / maxTrend) * 65;
                         return `${x},${y}`;
                       })
                       .join(" ")}
                   />
                   {trendData.map((d, i) => {
-                    const x = 6 + (i / (trendData.length - 1)) * 268;
-                    const y = 74 - (d.count / maxTrend) * 60;
+                    const x = (i / (trendData.length - 1)) * 280;
+                    const y = 75 - (d.count / maxTrend) * 65;
                     return (
                       <circle
-                        key={d.date}
+                        key={i}
                         cx={x}
                         cy={y}
-                        r="3.2"
-                        fill="#FFFFFF"
-                        stroke="#1D5FD6"
-                        strokeWidth="2"
+                        r="2"
+                        fill="#0066CC"
                       />
                     );
                   })}
@@ -558,29 +411,27 @@ export default function PanelDeControlPage() {
         {tab === "usuarios" && (
           <div className="max-w-4xl mx-auto">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-extrabold text-slate-900">
-                Usuarios y Roles
-              </h2>
-              <span className="text-xs font-bold text-accent-text bg-white border border-blue-200 px-3 py-1 rounded-full shadow-xs">
+              <h2 className="text-lg font-bold text-fg">Usuarios y Roles</h2>
+              <span className="text-sm text-dim">
                 {users.length} usuarios registrados
               </span>
             </div>
 
             {roleError && (
-              <p className="text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 mb-3">
+              <p className="text-sm text-red-500 bg-red-500/10 rounded-lg px-3 py-2 mb-3">
                 {roleError}
               </p>
             )}
 
-            <div className="bg-white rounded-2xl border border-edge overflow-hidden shadow-sm">
+            <div className="bg-card rounded-2xl border border-edge overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-edge bg-[#F4F8FD] text-slate-600 text-xs uppercase">
-                    <th className="text-left p-4 font-semibold">Usuario</th>
-                    <th className="text-left p-4 font-semibold hidden sm:table-cell">
+                  <tr className="border-b border-edge text-dim text-xs uppercase">
+                    <th className="text-left p-4 font-medium">Usuario</th>
+                    <th className="text-left p-4 font-medium hidden sm:table-cell">
                       Registrado
                     </th>
-                    <th className="text-center p-4 font-semibold">Rol</th>
+                    <th className="text-center p-4 font-medium">Rol</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -594,15 +445,15 @@ export default function PanelDeControlPage() {
                   {users.map((u) => (
                     <tr
                       key={u.user_id}
-                      className="border-b border-slate-100 last:border-0 hover:bg-blue-50/50 transition-colors"
+                      className="border-b border-edge last:border-0 hover:bg-fg/5 transition-colors"
                     >
                       <td className="p-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-[#1D5FD6] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-accent text-fg flex items-center justify-center text-xs font-bold">
                             {(u.email || "?").charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <p className="text-slate-900 font-semibold">
+                            <p className="text-fg font-medium">
                               {u.email || "—"}
                             </p>
                             {u.full_name && (
@@ -616,12 +467,11 @@ export default function PanelDeControlPage() {
                       </td>
                       <td className="p-4 text-center">
                         <button
-                          type="button"
                           onClick={() => toggleRole(u.user_id, u.role)}
-                          className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                             u.role === "admin"
-                              ? "bg-[#1D5FD6] text-white hover:bg-[#174DB3] shadow-xs"
-                              : "bg-slate-100 text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-accent-text hover:border-blue-300"
+                              ? "bg-accent text-fg hover:bg-hover hover:text-base"
+                              : "bg-fg/10 text-dim hover:bg-fg/20"
                           }`}
                         >
                           {u.role === "admin" ? "Admin" : "Usuario"}
@@ -635,22 +485,19 @@ export default function PanelDeControlPage() {
 
             <p className="text-xs text-dim mt-3">
               Haz clic en el botón de rol para alternar entre Usuario y Admin.
-              No puedes quitarte el rol de Admin si eres el último
-              administrador.
+              No puedes quitarte el rol de Admin si eres el último administrador.
             </p>
           </div>
         )}
 
-        {/* TAB: Incidencias */}
-        {tab === "incidencias" && (
-          <SimpleList key="incidencias" table="incidencias" />
-        )}
+        {/* TAB: Incidencias (simple list) */}
+        {tab === "incidencias" && <SimpleList table="incidencias" />}
 
-        {/* TAB: Ayuda */}
-        {tab === "ayuda" && <SimpleList key="ayudas" table="ayudas" />}
+        {/* TAB: Ayuda (simple list) */}
+        {tab === "ayuda" && <SimpleList table="ayudas" />}
 
-        {/* TAB: Brigadas */}
-        {tab === "brigadas" && <SimpleList key="brigadas" table="brigadas" />}
+        {/* TAB: Brigadas (simple list) */}
+        {tab === "brigadas" && <SimpleList table="brigadas" />}
       </div>
     </div>
   );
@@ -659,46 +506,32 @@ export default function PanelDeControlPage() {
 // --- KPI Card ---
 function KpiCard({
   icon,
-  iconBox,
   label,
   value,
   hint,
   urgent,
 }: {
   icon: React.ReactNode;
-  iconBox: string;
   label: string;
   value: string;
   hint: string;
   urgent?: boolean;
 }) {
   return (
-    <div
-      className={`rounded-2xl border p-4 shadow-sm ${
-        urgent
-          ? "bg-rose-50/60 border-rose-200"
-          : "bg-white border-edge"
-      }`}
-    >
-      <div
-        className={`w-8 h-8 rounded-xl flex items-center justify-center mb-3 ${iconBox}`}
-      >
+    <div className="bg-card rounded-xl border border-edge p-4">
+      <div className={`mb-2 ${urgent ? "text-red-500" : "text-accent"}`}>
         {icon}
       </div>
-      <p className="text-3xl font-extrabold text-slate-900 tabular-nums leading-none">
-        {value}
-      </p>
-      <p className="text-xs font-medium text-dim mt-2">{label}</p>
-      <p
-        className={`text-[11px] mt-0.5 font-semibold ${urgent ? "text-rose-600" : "text-accent-text"}`}
-      >
+      <p className="text-2xl font-bold text-fg">{value}</p>
+      <p className="text-xs text-dim mt-1">{label}</p>
+      <p className={`text-xs mt-0.5 ${urgent ? "text-red-500" : "text-dim"}`}>
         {hint}
       </p>
     </div>
   );
 }
 
-// --- Semicircular Gauge (Light Mode) ---
+// --- Semicircular Gauge ---
 function Gauge({ percent }: { percent: number }) {
   const angle = (180 - (percent / 100) * 180) * (Math.PI / 180);
   const x = 100 + 90 * Math.cos(angle);
@@ -714,7 +547,7 @@ function Gauge({ percent }: { percent: number }) {
       <path
         d="M 10 90 A 90 90 0 0 1 190 90"
         fill="none"
-        stroke="#E2E8F0"
+        stroke="rgba(255,255,255,0.08)"
         strokeWidth="12"
         strokeLinecap="round"
       />
@@ -722,16 +555,16 @@ function Gauge({ percent }: { percent: number }) {
         <path
           d={path}
           fill="none"
-          stroke="#1D5FD6"
+          stroke="#0066CC"
           strokeWidth="12"
           strokeLinecap="round"
         />
       )}
       <text
         x="100"
-        y="82"
+        y="80"
         textAnchor="middle"
-        className="fill-[#0F172A] text-2xl font-extrabold"
+        className="fill-white text-2xl font-bold"
       >
         {percent}%
       </text>
@@ -822,106 +655,33 @@ function formatCellValue(col: string, val: unknown): string {
   return str.length > 60 ? `${str.slice(0, 60)}…` : str;
 }
 
-function getCodePillStyle(col: string, table: string): string {
-  if (col === "incidencia_codigo" || (col === "codigo_auditoria" && table === "incidencias")) {
-    return "text-rose-700 bg-rose-50 border-rose-200";
-  }
-  if (col === "codigo_auditoria" && table === "ayudas") {
-    return "text-emerald-700 bg-emerald-50 border-emerald-200";
-  }
-  return "text-blue-700 bg-blue-50 border-blue-200";
-}
-
-// --- Data table with 1-tap Region filter pills, quick search & refresh ---
+// --- Simple data list for non-Resumen tabs ---
 function SimpleList({ table }: { table: string }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [loadingList, setLoadingList] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [selectedRegion, setSelectedRegion] = useState("");
-  const [searchText, setSearchText] = useState("");
-
-  const fetchRows = useCallback(async () => {
-    const supabase = createClient();
-    const { data } = await supabase
-      .from(table)
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100);
-    return (data as Record<string, unknown>[]) || [];
-  }, [table]);
 
   useEffect(() => {
-    let cancelled = false;
     async function load() {
-      const data = await fetchRows();
-      if (cancelled) return;
-      setRows(data);
+      setLoadingList(true);
+      const supabase = createClient();
+      const { data } = await supabase
+        .from(table)
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      setRows((data as Record<string, unknown>[]) || []);
       setLoadingList(false);
     }
     load();
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchRows]);
-
-  async function handleRefresh() {
-    setRefreshing(true);
-    const data = await fetchRows();
-    setRows(data);
-    setRefreshing(false);
-  }
-
-  const regionCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const row of rows) {
-      const reg =
-        typeof row.region_eclesiastica === "string"
-          ? row.region_eclesiastica.trim()
-          : "";
-      if (!reg) continue;
-      map.set(reg, (map.get(reg) || 0) + 1);
-    }
-    return Array.from(map.entries()).sort((a, b) =>
-      a[0].localeCompare(b[0], "es"),
-    );
-  }, [rows]);
-
-  const filteredRows = useMemo(() => {
-    let result = rows;
-    if (selectedRegion) {
-      result = result.filter(
-        (r) =>
-          typeof r.region_eclesiastica === "string" &&
-          r.region_eclesiastica.trim() === selectedRegion,
-      );
-    }
-    const q = searchText.trim().toLowerCase();
-    if (q) {
-      result = result.filter((r) =>
-        Object.entries(r).some(([key, value]) => {
-          if (HIDDEN_COLUMNS.has(key) || value === null || value === undefined) {
-            return false;
-          }
-          return String(value).toLowerCase().includes(q);
-        }),
-      );
-    }
-    return result;
-  }, [rows, selectedRegion, searchText]);
+  }, [table]);
 
   if (loadingList) {
-    return (
-      <div className="max-w-6xl mx-auto py-12 text-center">
-        <p className="text-accent-text text-sm font-semibold">
-          Cargando registros…
-        </p>
-      </div>
-    );
+    return <p className="text-dim text-sm">Cargando…</p>;
   }
 
   if (rows.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto bg-white border border-edge rounded-2xl text-center py-12 px-4 shadow-sm">
+      <div className="max-w-4xl mx-auto text-center py-12">
         <p className="text-dim text-sm">No hay registros.</p>
       </div>
     );
@@ -937,151 +697,40 @@ function SimpleList({ table }: { table: string }) {
   const remaining = availableKeys.filter((k) => !preferredOrder.includes(k));
   const columns = [...orderedPreferred, ...remaining];
 
-  const hasFilters = Boolean(selectedRegion || searchText.trim());
-
   return (
-    <div className="max-w-6xl mx-auto flex flex-col gap-4">
-      {/* Crisp White 1-Tap Filter Bar */}
-      <div className="bg-white border border-edge rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Filtrar por código, distrito, categoría o responsable…"
-              className="w-full pl-10 pr-8 bg-slate-50/70 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1D5FD6] focus:ring-4 focus:ring-blue-100 transition-all"
-            />
-            {searchText && (
-              <button
-                type="button"
-                onClick={() => setSearchText("")}
-                aria-label="Limpiar texto"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+    <div className="max-w-6xl mx-auto">
+      <div className="bg-card rounded-2xl border border-edge overflow-hidden overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-edge text-dim text-xs uppercase">
+              {columns.map((col) => (
+                <th key={col} className="text-left p-3 font-medium whitespace-nowrap">
+                  {COLUMN_LABELS[col] || col.replace(/_/g, " ")}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr
+                key={i}
+                className="border-b border-edge last:border-0 hover:bg-fg/5"
               >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-dim">
-              {filteredRows.length} de {rows.length} registros
-            </span>
-
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedRegion("");
-                  setSearchText("");
-                }}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text bg-accent-soft border border-blue-200 rounded-xl px-3 py-2 hover:bg-blue-100 transition-colors cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-                Limpiar
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl px-3 py-2 hover:bg-blue-50 hover:border-blue-300 hover:text-accent-text transition-colors cursor-pointer"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 text-[#1D5FD6] ${refreshing ? "animate-spin" : ""}`}
-              />
-              Actualizar
-            </button>
-          </div>
-        </div>
-
-        {/* 1-tap Region filter pills */}
-        {regionCounts.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            <button
-              type="button"
-              onClick={() => setSelectedRegion("")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                selectedRegion === ""
-                  ? "bg-[#1D5FD6] text-white shadow-sm"
-                  : "bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-accent-text"
-              }`}
-            >
-              Todas las regiones ({rows.length})
-            </button>
-            {regionCounts.map(([reg, count]) => (
-              <button
-                key={reg}
-                type="button"
-                onClick={() => setSelectedRegion(reg)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                  selectedRegion === reg
-                    ? "bg-[#1D5FD6] text-white shadow-sm"
-                    : "bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-accent-text"
-                }`}
-              >
-                {reg} ({count})
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Crisp White Table */}
-      <div className="bg-white rounded-2xl border border-edge overflow-hidden overflow-x-auto shadow-sm">
-        {filteredRows.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-sm text-dim">
-              No hay registros que coincidan con el filtro aplicado.
-            </p>
-          </div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-edge bg-[#F4F8FD] text-slate-600 text-xs uppercase">
                 {columns.map((col) => (
-                  <th
-                    key={col}
-                    className="text-left p-3.5 font-semibold whitespace-nowrap"
-                  >
-                    {COLUMN_LABELS[col] || col.replace(/_/g, " ")}
-                  </th>
+                  <td key={col} className="p-3 text-fg/80 whitespace-nowrap">
+                    {col === "incidencia_codigo" && row[col] ? (
+                      <span className="text-xs font-mono text-accent bg-accent/10 px-2 py-0.5 rounded">
+                        {String(row[col])}
+                      </span>
+                    ) : (
+                      formatCellValue(col, row[col])
+                    )}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {filteredRows.map((row, i) => (
-                <tr
-                  key={String(row.id ?? i)}
-                  className="border-b border-slate-100 last:border-0 hover:bg-blue-50/50 transition-colors"
-                >
-                  {columns.map((col) => (
-                    <td
-                      key={col}
-                      className="p-3.5 text-slate-800 whitespace-nowrap"
-                    >
-                      {(col === "incidencia_codigo" ||
-                        col === "codigo_auditoria" ||
-                        col === "codigo_brigada") &&
-                      row[col] ? (
-                        <span
-                          className={`text-xs font-mono font-bold border px-2 py-0.5 rounded-md ${getCodePillStyle(col, table)}`}
-                        >
-                          {String(row[col])}
-                        </span>
-                      ) : (
-                        formatCellValue(col, row[col])
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
