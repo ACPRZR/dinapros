@@ -628,18 +628,17 @@ export default function TerritorialSelector({
         </div>
       )}
 
-      {/* Región */}
+      {/* Región Eclesiástica */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-fg">Región</label>
+        <label className="text-sm font-medium text-fg">Región Eclesiástica</label>
         <select
           value={regionEclesiastica}
-          disabled={!deptId}
           onChange={(e) => handleRegionChange(e.target.value)}
-          className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40"
+          className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
         >
-          <option value="">Selecciona una región…</option>
+          <option value="">Selecciona una región eclesiástica…</option>
           {regionesDepto.length > 0 && (
-            <optgroup label={`Regiones de ${departamentoCanonico}`}>
+            <optgroup label={`Regiones eclesiásticas de ${departamentoCanonico}`}>
               {regionesDepto.map((reg) => (
                 <option key={reg} value={reg}>
                   {reg}
@@ -648,7 +647,13 @@ export default function TerritorialSelector({
             </optgroup>
           )}
           {otrasRegiones.length > 0 && (
-            <optgroup label="Otras regiones">
+            <optgroup
+              label={
+                regionesDepto.length > 0
+                  ? "Otras regiones eclesiásticas"
+                  : "Todas las regiones eclesiásticas"
+              }
+            >
               {otrasRegiones.map((reg) => (
                 <option key={reg} value={reg}>
                   {reg}

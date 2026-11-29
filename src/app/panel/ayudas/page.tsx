@@ -547,7 +547,7 @@ function AyudasWizardContent() {
                           "No especificado (ver Detalle del suceso)"}
                       </p>
                       <p>
-                        <span className="text-fg/50">Región: </span>
+                        <span className="text-fg/50">Región Eclesiástica: </span>
                         {data.region_eclesiastica || "Pendiente de seleccionar"}
                       </p>
                       <p>
@@ -573,7 +573,7 @@ function AyudasWizardContent() {
                       !linkedIncidencia.region_eclesiastica && (
                         <div className="flex flex-col gap-1 pt-2 border-t border-edge">
                           <label className="text-xs font-medium text-fg">
-                            Región *{" "}
+                            Región Eclesiástica *{" "}
                             <span className="text-fg/60 font-normal">
                               (la incidencia vinculada no tiene región registrada)
                             </span>
@@ -588,10 +588,10 @@ function AyudasWizardContent() {
                             }
                             className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
                           >
-                            <option value="">Selecciona una región…</option>
+                            <option value="">Selecciona una región eclesiástica…</option>
                             {linkedRegionesDepto.length > 0 && (
                               <optgroup
-                                label={`Regiones de ${linkedDeptoCanonico}`}
+                                label={`Regiones eclesiásticas de ${linkedDeptoCanonico}`}
                               >
                                 {linkedRegionesDepto.map((reg) => (
                                   <option key={reg} value={reg}>
@@ -601,7 +601,7 @@ function AyudasWizardContent() {
                               </optgroup>
                             )}
                             {linkedOtrasRegiones.length > 0 && (
-                              <optgroup label="Otras regiones">
+                              <optgroup label="Otras regiones eclesiásticas">
                                 {linkedOtrasRegiones.map((reg) => (
                                   <option key={reg} value={reg}>
                                     {reg}
@@ -887,7 +887,7 @@ function AyudasWizardContent() {
                       ? [`Incidencia vinculada: ${data.incidencia_codigo}`]
                       : []),
                     `Zona / Centro poblado: ${data.centro_poblado.trim() || "No especificado (ver Detalle del suceso)"}`,
-                    `Región: ${data.region_eclesiastica}`,
+                    `Región Eclesiástica: ${data.region_eclesiastica}`,
                   ]}
                 />
                 <SummaryBlock

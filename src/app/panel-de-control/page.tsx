@@ -586,7 +586,7 @@ const COLUMN_LABELS: Record<string, string> = {
   codigo_auditoria: "Código",
   codigo_brigada: "Código",
   incidencia_codigo: "Incidencia vinculada",
-  region_eclesiastica: "Región",
+  region_eclesiastica: "Región Eclesiástica",
   departamento: "Departamento",
   provincia: "Provincia",
   distrito: "Distrito",

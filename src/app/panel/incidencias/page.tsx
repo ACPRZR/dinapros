@@ -631,7 +631,7 @@ export default function IncidenciasWizard() {
                   value={`${data.departamento} > ${data.provincia} > ${data.distrito}`}
                   lines={[
                     `Zona / Centro poblado: ${data.centro_poblado.trim() || "No especificado (ver Detalle del suceso)"}`,
-                    `Región: ${data.region_eclesiastica}`,
+                    `Región Eclesiástica: ${data.region_eclesiastica}`,
                   ]}
                 />
                 <SummaryBlock
