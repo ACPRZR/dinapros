@@ -10,14 +10,18 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Package, Droplets, Tent, HeartPulse, Wrench,
-  ShowerHead, HeartHandshake, HardHat, MoreHorizontal,
+  Activity, Waves, Mountain, Layers, CloudRain, Sun, Flame,
+  Package, Droplets, Tent, HeartPulse,
+  ShowerHead, HeartHandshake, Heart, HandHeart, Users, HardHat, MoreHorizontal,
   Building2, Search, Link2, Unlink, Info,
   Pencil, Copy, Check, ArrowLeft, ArrowRight,
   type LucideIcon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { CATEGORIAS_AYUDA } from "@/types/database";
+import {
+  CATEGORIAS_AYUDA_EVENTOS,
+  CATEGORIAS_AYUDA_NECESIDADES,
+} from "@/types/database";
 import {
   getRegionesPorUbicacion,
   normalizeDepartamentoCanonico,
@@ -32,13 +36,23 @@ import TerritorialSelector, {
 const TOTAL_STEPS = 5;
 
 const CATEGORIA_ICONS: Record<string, LucideIcon> = {
-  "Alimentos y raciones": Package,
-  "Agua y saneamiento": Droplets,
-  "Techo y abrigo": Tent,
-  "Salud y medicamentos": HeartPulse,
-  "Herramientas y kits de limpieza": Wrench,
-  "Higiene personal": ShowerHead,
-  "Contención emocional": HeartHandshake,
+  "Sismo": Activity,
+  "Inundación": Waves,
+  "Huayco": Mountain,
+  "Deslizamiento": Layers,
+  "Lluvias intensas": CloudRain,
+  "Deficiencia hídrica": Sun,
+  "Incendio forestal": Flame,
+  "Agua segura": Droplets,
+  "Alimentos": Package,
+  "Alojamiento y abrigo": Tent,
+  "Higiene y saneamiento": ShowerHead,
+  "Salud": HeartPulse,
+  "Apoyo psicosocial": HeartHandshake,
+  "Acompañamiento espiritual": Heart,
+  "Infraestructura": Building2,
+  "Voluntariado": Users,
+  "Contención emocional": HandHeart,
   "Limpieza / Remoción de escombros": HardHat,
   "Otros": MoreHorizontal,
 };
@@ -662,31 +676,69 @@ function AyudasWizardContent() {
 
           {/* STEP 2 — Categoría de Ayuda */}
           {step === 2 && (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-5">
               <h3 className="text-lg font-bold text-fg">
                 ¿Qué tipo de ayuda se entregó?
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {CATEGORIAS_AYUDA.map((cat) => {
-                  const Icon = CATEGORIA_ICONS[cat];
-                  return (
-                    <OptionCard
-                      key={cat}
-                      icon={Icon ? <Icon className="w-8 h-8" /> : null}
-                      label={cat}
-                      selected={data.categoria_ayuda === cat}
-                      onClick={() =>
-                        setData((d) => ({
-                          ...d,
-                          categoria_ayuda: cat,
-                          categoria_ayuda_otro:
-                            cat === d.categoria_ayuda ? d.categoria_ayuda_otro : "",
-                        }))
-                      }
-                    />
-                  );
-                })}
+
+              <div className="flex flex-col gap-2.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-fg/60">
+                  Eventos
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {CATEGORIAS_AYUDA_EVENTOS.map((cat) => {
+                    const Icon = CATEGORIA_ICONS[cat];
+                    return (
+                      <OptionCard
+                        key={cat}
+                        icon={Icon ? <Icon className="w-8 h-8" /> : null}
+                        label={cat}
+                        selected={data.categoria_ayuda === cat}
+                        onClick={() =>
+                          setData((d) => ({
+                            ...d,
+                            categoria_ayuda: cat,
+                            categoria_ayuda_otro:
+                              cat === d.categoria_ayuda
+                                ? d.categoria_ayuda_otro
+                                : "",
+                          }))
+                        }
+                      />
+                    );
+                  })}
+                </div>
               </div>
+
+              <div className="flex flex-col gap-2.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-fg/60">
+                  Necesidades
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {CATEGORIAS_AYUDA_NECESIDADES.map((cat) => {
+                    const Icon = CATEGORIA_ICONS[cat];
+                    return (
+                      <OptionCard
+                        key={cat}
+                        icon={Icon ? <Icon className="w-8 h-8" /> : null}
+                        label={cat}
+                        selected={data.categoria_ayuda === cat}
+                        onClick={() =>
+                          setData((d) => ({
+                            ...d,
+                            categoria_ayuda: cat,
+                            categoria_ayuda_otro:
+                              cat === d.categoria_ayuda
+                                ? d.categoria_ayuda_otro
+                                : "",
+                          }))
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
               {CATEGORIA_DETALLE[data.categoria_ayuda] && (
                 <div className="flex flex-col gap-1 mt-2">
                   <label className="text-sm font-medium text-fg">

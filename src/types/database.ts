@@ -138,14 +138,32 @@ export const NECESIDADES_URGENTES = [
   "Atención médica",
 ];
 
-export const CATEGORIAS_AYUDA = [
-  "Alimentos y raciones",
-  "Agua y saneamiento",
-  "Techo y abrigo",
-  "Salud y medicamentos",
-  "Herramientas y kits de limpieza",
-  "Higiene personal",
+export const CATEGORIAS_AYUDA_EVENTOS = [
+  "Sismo",
+  "Inundación",
+  "Huayco",
+  "Deslizamiento",
+  "Lluvias intensas",
+  "Deficiencia hídrica",
+  "Incendio forestal",
+] as const;
+
+export const CATEGORIAS_AYUDA_NECESIDADES = [
+  "Agua segura",
+  "Alimentos",
+  "Alojamiento y abrigo",
+  "Higiene y saneamiento",
+  "Salud",
+  "Apoyo psicosocial",
+  "Acompañamiento espiritual",
+  "Infraestructura",
+  "Voluntariado",
   "Contención emocional",
   "Limpieza / Remoción de escombros",
   "Otros",
+] as const;
+
+export const CATEGORIAS_AYUDA = [
+  ...CATEGORIAS_AYUDA_EVENTOS,
+  ...CATEGORIAS_AYUDA_NECESIDADES,
 ] as const;
