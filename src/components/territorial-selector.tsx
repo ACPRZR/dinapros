@@ -480,20 +480,25 @@ export default function TerritorialSelector({
         ? centroPoblado
         : "";
 
+  const fieldClass =
+    "bg-slate-50/60 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1D5FD6] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed transition-all";
+
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h3 className="text-lg font-bold text-fg">{label}</h3>
+        <h3 className="text-lg font-bold text-slate-900">{label}</h3>
         {subtitle && <p className="text-sm text-dim mt-0.5">{subtitle}</p>}
       </div>
 
       {/* Departamento */}
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-fg">Departamento</label>
+      <div className="flex flex-col gap-1.5">
+        <label className="text-sm font-semibold text-slate-700">
+          Departamento
+        </label>
         <select
           value={deptId}
           onChange={(e) => handleDepartamentoChange(e.target.value)}
-          className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+          className={fieldClass}
         >
           <option value="">Selecciona…</option>
           {departamentos.map((d) => (
@@ -505,13 +510,15 @@ export default function TerritorialSelector({
       </div>
 
       {/* Provincia */}
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-fg">Provincia</label>
+      <div className="flex flex-col gap-1.5">
+        <label className="text-sm font-semibold text-slate-700">
+          Provincia
+        </label>
         <select
           value={provId}
           disabled={!deptId}
           onChange={(e) => handleProvinciaChange(e.target.value)}
-          className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40"
+          className={fieldClass}
         >
           <option value="">Selecciona…</option>
           {provincias.map((p) => (
@@ -523,13 +530,13 @@ export default function TerritorialSelector({
       </div>
 
       {/* Distrito */}
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-fg">Distrito</label>
+      <div className="flex flex-col gap-1.5">
+        <label className="text-sm font-semibold text-slate-700">Distrito</label>
         <select
           value={distId}
           disabled={!provId}
           onChange={(e) => handleDistritoChange(e.target.value)}
-          className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40"
+          className={fieldClass}
         >
           <option value="">Selecciona…</option>
           {distritos.map((d) => (
@@ -542,13 +549,18 @@ export default function TerritorialSelector({
 
       {/* Centro Poblado / Zona */}
       {distId && (
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-fg">
-            Centro poblado / Zona
-          </label>
+        <div className="flex flex-col gap-2 bg-[#F7FAFF] border border-blue-100 rounded-2xl p-4">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-sm font-semibold text-slate-700">
+              Centro poblado / Zona
+            </label>
+            <span className="text-[11px] font-semibold text-accent-text bg-accent-soft px-2 py-0.5 rounded-full">
+              Ubicación local
+            </span>
+          </div>
 
           {loadingCentros ? (
-            <p className="text-xs text-fg/60 py-2">
+            <p className="text-xs font-medium text-accent-text py-2">
               Cargando centros poblados…
             </p>
           ) : centrosPoblados.length > 0 ? (
@@ -556,7 +568,7 @@ export default function TerritorialSelector({
               <select
                 value={selectCentroValue}
                 onChange={(e) => handleCentroPobladoSelect(e.target.value)}
-                className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                className={fieldClass}
               >
                 <option value="">Selecciona un centro poblado…</option>
                 {centrosPoblados.map((cp) => (
@@ -571,8 +583,8 @@ export default function TerritorialSelector({
 
               {centroPobladoModo === "otro" && (
                 <div className="flex flex-col gap-1.5 mt-1">
-                  <label className="text-xs font-medium text-fg/80">
-                    Especifica el centro poblado o zona (opcional)
+                  <label className="text-xs font-semibold text-slate-700">
+                    Especifica el centro poblado o zona (referencia en ubicación)
                   </label>
                   <input
                     type="text"
@@ -581,9 +593,9 @@ export default function TerritorialSelector({
                       handleCentroPobladoCustomInput(e.target.value)
                     }
                     placeholder="Ej. Anexo San José, caserío o sector…"
-                    className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                    className={fieldClass}
                   />
-                  <p className="text-xs text-fg/60">
+                  <p className="text-xs text-dim">
                     También puedes detallar la ubicación exacta en el Paso 4
                     (Detalle del suceso).
                   </p>
@@ -596,7 +608,7 @@ export default function TerritorialSelector({
                 value="__SIN_DATOS__"
                 disabled
                 aria-label="Centro poblado sin catálogo"
-                className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg/70 disabled:opacity-75"
+                className="bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-500 cursor-not-allowed"
               >
                 <option value="__SIN_DATOS__">
                   Sin centros poblados registrados — detallar en Detalle del
@@ -605,8 +617,8 @@ export default function TerritorialSelector({
               </select>
 
               <div className="flex flex-col gap-1.5 mt-1">
-                <label className="text-xs font-medium text-fg/80">
-                  Centro poblado o zona (opcional)
+                <label className="text-xs font-semibold text-slate-700">
+                  Centro poblado o zona (referencia en ubicación)
                 </label>
                 <input
                   type="text"
@@ -615,9 +627,9 @@ export default function TerritorialSelector({
                     handleCentroPobladoCustomInput(e.target.value)
                   }
                   placeholder="Ej. Caserío, anexo o referencia…"
-                  className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                  className={fieldClass}
                 />
-                <p className="text-xs text-fg/60">
+                <p className="text-xs text-dim">
                   No hay centros poblados cargados para este distrito. Puedes
                   escribir la zona aquí o detallarla en el Paso 4 (Detalle del
                   suceso).
@@ -629,13 +641,18 @@ export default function TerritorialSelector({
       )}
 
       {/* Región */}
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-fg">Región</label>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-sm font-semibold text-slate-700">Región</label>
+          <span className="text-[11px] font-semibold text-accent-text bg-accent-soft px-2 py-0.5 rounded-full">
+            Región eclesiástica
+          </span>
+        </div>
         <select
           value={regionEclesiastica}
           disabled={!deptId}
           onChange={(e) => handleRegionChange(e.target.value)}
-          className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40"
+          className={fieldClass}
         >
           <option value="">Selecciona una región…</option>
           {regionesDepto.length > 0 && (

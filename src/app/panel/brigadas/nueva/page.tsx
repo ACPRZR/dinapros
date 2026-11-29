@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, ArrowLeft, Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { DEPARTAMENTOS_LIST, REGIONES_ECLESIASTICAS } from "@/data/regiones_eclesiasticas";
+import {
+  DEPARTAMENTOS_LIST,
+  REGIONES_ECLESIASTICAS,
+} from "@/data/regiones_eclesiasticas";
 
 type Miembro = {
   nombre_completo: string;
@@ -19,6 +22,9 @@ const EMPTY_MIEMBRO: Miembro = {
   telefono: "",
   rol: "",
 };
+
+const FIELD_CLASS =
+  "bg-slate-50/70 focus:bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1D5FD6] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed transition-all";
 
 export default function NuevaBrigadaPage() {
   const router = useRouter();
@@ -44,14 +50,15 @@ export default function NuevaBrigadaPage() {
     [departamento],
   );
 
-  // Auto-select region if only one available
-  useEffect(() => {
-    if (availableRegions.length === 1) {
-      setRegionEclesiastica(availableRegions[0]);
-    } else if (!availableRegions.includes(regionEclesiastica)) {
+  function handleDepartamentoChange(nextDept: string) {
+    setDepartamento(nextDept);
+    const nextRegions = nextDept ? REGIONES_ECLESIASTICAS[nextDept] || [] : [];
+    if (nextRegions.length === 1) {
+      setRegionEclesiastica(nextRegions[0]);
+    } else if (!nextRegions.includes(regionEclesiastica)) {
       setRegionEclesiastica("");
     }
-  }, [availableRegions, regionEclesiastica]);
+  }
 
   function addMiembro() {
     setMiembros([...miembros, { ...EMPTY_MIEMBRO }]);
@@ -146,7 +153,9 @@ export default function NuevaBrigadaPage() {
         .insert(miembrosData);
 
       if (miembrosError) {
-        setError("La brigada se creó pero hubo un error al guardar algunos miembros.");
+        setError(
+          "La brigada se creó pero hubo un error al guardar algunos miembros.",
+        );
         setSubmitting(false);
         return;
       }
@@ -159,13 +168,21 @@ export default function NuevaBrigadaPage() {
   if (success) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md bg-card rounded-2xl border border-edge p-8 text-center">
-          <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
-            <Check className="w-8 h-8 text-green-500" />
+        <div className="w-full max-w-md bg-white rounded-3xl border border-emerald-200 p-8 text-center shadow-xl shadow-blue-900/10">
+          <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto mb-4">
+            <Check className="w-8 h-8 text-emerald-600" />
           </div>
-          <h2 className="text-xl font-bold text-fg mb-2">Brigada registrada</h2>
-          <p className="text-sm text-dim mb-6">La brigada y sus miembros se guardaron correctamente.</p>
-          <button onClick={() => router.push("/panel/brigadas")} className="bg-accent text-fg font-semibold rounded-lg py-2.5 px-6 hover:bg-hover hover:text-base transition-colors">
+          <h2 className="text-xl font-extrabold text-slate-900 mb-2">
+            Brigada registrada
+          </h2>
+          <p className="text-sm text-dim mb-6">
+            La brigada y sus miembros se guardaron correctamente.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push("/panel/brigadas")}
+            className="bg-[#1D5FD6] hover:bg-[#174DB3] text-white font-bold rounded-xl py-3 px-6 shadow-sm shadow-blue-600/25 transition-colors cursor-pointer"
+          >
             Ver agenda de brigadas
           </button>
         </div>
@@ -174,158 +191,271 @@ export default function NuevaBrigadaPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col">
-      <div className="bg-card border-b border-edge px-4 py-3">
-        <div className="max-w-2xl mx-auto flex items-center gap-3">
-          <button onClick={() => router.back()} className="p-2 text-dim hover:text-fg transition-colors" aria-label="Volver">
-            <ArrowLeft className="w-5 h-5" />
+    <div className="flex-1 flex flex-col px-4 py-6">
+      <div className="max-w-2xl w-full mx-auto flex flex-col gap-5">
+        {/* Top bar card */}
+        <div className="bg-white border border-edge rounded-2xl px-4 py-3.5 shadow-sm flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="p-2 text-accent-text hover:bg-blue-50 bg-accent-soft border border-blue-200 rounded-xl transition-colors cursor-pointer"
+            aria-label="Volver"
+          >
+            <ArrowLeft className="w-4 h-4" />
           </button>
-          <h2 className="font-bold text-fg">Nueva brigada</h2>
+          <div>
+            <h1 className="font-extrabold text-slate-900 text-base sm:text-lg leading-tight">
+              Nueva brigada
+            </h1>
+            <p className="text-xs text-dim">
+              Registra al responsable y los integrantes del equipo en campo.
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-2xl mx-auto flex flex-col gap-6">
-          {error && <p className="text-sm text-red-500 bg-red-500/10 rounded-lg px-3 py-2">{error}</p>}
+        {error && (
+          <p className="text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3">
+            {error}
+          </p>
+        )}
 
-          {/* Departamento + Región */}
-          <section className="bg-card rounded-2xl border border-edge p-5">
-            <h3 className="text-sm font-bold text-accent uppercase tracking-wide mb-3">Datos de la brigada</h3>
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-fg">Departamento *</label>
-                <select value={departamento} onChange={(e) => setDepartamento(e.target.value)} className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent">
-                  <option value="">Selecciona un departamento…</option>
-                  {DEPARTAMENTOS_LIST.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-fg">Región Eclesiástica *</label>
-                <select value={regionEclesiastica} disabled={!departamento} onChange={(e) => setRegionEclesiastica(e.target.value)} className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40">
-                  <option value="">Selecciona una región…</option>
-                  {availableRegions.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
+        {/* Departamento + Región */}
+        <section className="bg-white rounded-2xl border border-edge p-5 sm:p-6 shadow-sm">
+          <h2 className="text-xs font-extrabold text-accent-text uppercase tracking-wider mb-4">
+            Datos de la brigada
+          </h2>
+          <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-slate-700">
+                Departamento *
+              </label>
+              <select
+                value={departamento}
+                onChange={(e) => handleDepartamentoChange(e.target.value)}
+                className={FIELD_CLASS}
+              >
+                <option value="">Selecciona un departamento…</option>
+                {DEPARTAMENTOS_LIST.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
             </div>
-          </section>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-slate-700">
+                Región Eclesiástica *
+              </label>
+              <select
+                value={regionEclesiastica}
+                disabled={!departamento}
+                onChange={(e) => setRegionEclesiastica(e.target.value)}
+                className={FIELD_CLASS}
+              >
+                <option value="">Selecciona una región…</option>
+                {availableRegions.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </section>
 
-          {/* Responsable */}
-          <section className="bg-card rounded-2xl border border-edge p-5">
-            <h3 className="text-sm font-bold text-accent uppercase tracking-wide mb-3">Responsable</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1 sm:col-span-2">
-                <label className="text-sm font-medium text-fg">Nombre completo *</label>
-                <input type="text" value={nombreResponsable} onChange={(e) => setNombreResponsable(e.target.value)} className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-fg">DNI * (8 dígitos)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={8}
-                  value={documentoResponsable}
-                  onChange={(e) => setDocumentoResponsable(sanitizeDigits(e.target.value, 8))}
-                  placeholder="12345678"
-                  className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-                {(triedSubmit || documentoResponsable.length > 0) && documentoResponsable.length < 8 && (
-                  <span className="text-xs text-red-500">Debe tener exactamente 8 dígitos.</span>
+        {/* Responsable */}
+        <section className="bg-white rounded-2xl border border-edge p-5 sm:p-6 shadow-sm">
+          <h2 className="text-xs font-extrabold text-accent-text uppercase tracking-wider mb-4">
+            Responsable
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <label className="text-sm font-semibold text-slate-700">
+                Nombre completo *
+              </label>
+              <input
+                type="text"
+                value={nombreResponsable}
+                onChange={(e) => setNombreResponsable(e.target.value)}
+                className={FIELD_CLASS}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-slate-700">
+                DNI * (8 dígitos)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={8}
+                value={documentoResponsable}
+                onChange={(e) =>
+                  setDocumentoResponsable(sanitizeDigits(e.target.value, 8))
+                }
+                placeholder="12345678"
+                className={FIELD_CLASS}
+              />
+              {(triedSubmit || documentoResponsable.length > 0) &&
+                documentoResponsable.length < 8 && (
+                  <span className="text-xs font-medium text-rose-600">
+                    Debe tener exactamente 8 dígitos.
+                  </span>
                 )}
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-fg">Teléfono de contacto * (9 dígitos)</label>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={9}
-                  value={telefonoResponsable}
-                  onChange={(e) => setTelefonoResponsable(sanitizeDigits(e.target.value, 9))}
-                  placeholder="999888777"
-                  className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-                {(triedSubmit || telefonoResponsable.length > 0) && telefonoResponsable.length < 9 && (
-                  <span className="text-xs text-red-500">Debe tener exactamente 9 dígitos.</span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-slate-700">
+                Teléfono de contacto * (9 dígitos)
+              </label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={9}
+                value={telefonoResponsable}
+                onChange={(e) =>
+                  setTelefonoResponsable(sanitizeDigits(e.target.value, 9))
+                }
+                placeholder="999888777"
+                className={FIELD_CLASS}
+              />
+              {(triedSubmit || telefonoResponsable.length > 0) &&
+                telefonoResponsable.length < 9 && (
+                  <span className="text-xs font-medium text-rose-600">
+                    Debe tener exactamente 9 dígitos.
+                  </span>
                 )}
-              </div>
-              <div className="flex flex-col gap-1 sm:col-span-2">
-                <label className="text-sm font-medium text-fg">Contacto secundario (opcional)</label>
-                <input type="text" value={contactoSecundario} onChange={(e) => setContactoSecundario(e.target.value)} className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent" />
-              </div>
             </div>
-          </section>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <label className="text-sm font-semibold text-slate-700">
+                Contacto secundario (opcional)
+              </label>
+              <input
+                type="text"
+                value={contactoSecundario}
+                onChange={(e) => setContactoSecundario(e.target.value)}
+                className={FIELD_CLASS}
+              />
+            </div>
+          </div>
+        </section>
 
-          {/* Miembros */}
-          <section className="bg-card rounded-2xl border border-edge p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-accent uppercase tracking-wide">Miembros ({miembros.length})</h3>
-              <button onClick={addMiembro} className="flex items-center gap-1 text-sm text-accent font-medium hover:text-fg transition-colors">
-                <Plus className="w-4 h-4" /> Agregar
-              </button>
-            </div>
-            <div className="flex flex-col gap-4">
-              {miembros.map((m, i) => (
-                <div key={i} className="bg-fg/5 rounded-xl p-4 flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-dim">MIEMBRO {i + 1}</span>
-                    {miembros.length > 1 && (
-                      <button onClick={() => removeMiembro(i)} className="text-red-500/60 hover:text-red-500 transition-colors" aria-label="Eliminar miembro">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
+        {/* Miembros */}
+        <section className="bg-white rounded-2xl border border-edge p-5 sm:p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xs font-extrabold text-accent-text uppercase tracking-wider">
+              Miembros ({miembros.length})
+            </h2>
+            <button
+              type="button"
+              onClick={addMiembro}
+              className="inline-flex items-center gap-1 text-xs font-bold text-accent-text bg-accent-soft border border-blue-200 rounded-xl px-3 py-1.5 hover:bg-[#1D5FD6] hover:text-white hover:border-[#1D5FD6] transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Agregar miembro
+            </button>
+          </div>
+          <div className="flex flex-col gap-4">
+            {miembros.map((m, i) => (
+              <div
+                key={i}
+                className="bg-[#F7FAFF] border border-blue-100 rounded-xl p-4 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-accent-text">
+                    MIEMBRO {i + 1}
+                  </span>
+                  {miembros.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeMiembro(i)}
+                      className="text-rose-500 hover:text-rose-700 transition-colors cursor-pointer"
+                      aria-label="Eliminar miembro"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1 sm:col-span-2">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Nombre completo *
+                    </label>
+                    <input
+                      type="text"
+                      value={m.nombre_completo}
+                      onChange={(e) =>
+                        updateMiembro(i, "nombre_completo", e.target.value)
+                      }
+                      className={FIELD_CLASS}
+                    />
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div className="flex flex-col gap-1 sm:col-span-2">
-                      <label className="text-xs text-dim">Nombre completo *</label>
-                      <input type="text" value={m.nombre_completo} onChange={(e) => updateMiembro(i, "nombre_completo", e.target.value)} className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-xs text-dim">DNI * (8 dígitos)</label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={8}
-                        value={m.documento}
-                        onChange={(e) => updateMiembro(i, "documento", e.target.value)}
-                        placeholder="12345678"
-                        className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
-                      />
-                      {(triedSubmit || m.documento.length > 0) && m.documento.length < 8 && (
-                        <span className="text-xs text-red-500">Debe tener exactamente 8 dígitos.</span>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-semibold text-slate-700">
+                      DNI * (8 dígitos)
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={8}
+                      value={m.documento}
+                      onChange={(e) =>
+                        updateMiembro(i, "documento", e.target.value)
+                      }
+                      placeholder="12345678"
+                      className={FIELD_CLASS}
+                    />
+                    {(triedSubmit || m.documento.length > 0) &&
+                      m.documento.length < 8 && (
+                        <span className="text-xs font-medium text-rose-600">
+                          Debe tener exactamente 8 dígitos.
+                        </span>
                       )}
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-xs text-dim">Teléfono * (9 dígitos)</label>
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        maxLength={9}
-                        value={m.telefono}
-                        onChange={(e) => updateMiembro(i, "telefono", e.target.value)}
-                        placeholder="999888777"
-                        className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
-                      />
-                      {(triedSubmit || m.telefono.length > 0) && m.telefono.length < 9 && (
-                        <span className="text-xs text-red-500">Debe tener exactamente 9 dígitos.</span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Teléfono * (9 dígitos)
+                    </label>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={9}
+                      value={m.telefono}
+                      onChange={(e) =>
+                        updateMiembro(i, "telefono", e.target.value)
+                      }
+                      placeholder="999888777"
+                      className={FIELD_CLASS}
+                    />
+                    {(triedSubmit || m.telefono.length > 0) &&
+                      m.telefono.length < 9 && (
+                        <span className="text-xs font-medium text-rose-600">
+                          Debe tener exactamente 9 dígitos.
+                        </span>
                       )}
-                    </div>
-                    <div className="flex flex-col gap-1 sm:col-span-2">
-                      <label className="text-xs text-dim">Rol o función (opcional)</label>
-                      <input type="text" value={m.rol} onChange={(e) => updateMiembro(i, "rol", e.target.value)} className="bg-base border border-edge rounded-lg px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent" />
-                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1 sm:col-span-2">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Rol o función (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={m.rol}
+                      onChange={(e) => updateMiembro(i, "rol", e.target.value)}
+                      className={FIELD_CLASS}
+                    />
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
+              </div>
+            ))}
+          </div>
+        </section>
 
-          <button onClick={handleSubmit} disabled={submitting} className="bg-accent text-fg font-bold rounded-lg py-3 hover:bg-hover hover:text-base disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            {submitting ? "Guardando…" : "Guardar brigada"}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={submitting}
+          className="bg-[#1D5FD6] hover:bg-[#174DB3] text-white font-bold rounded-xl py-3.5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-sm shadow-blue-600/25 cursor-pointer"
+        >
+          {submitting ? "Guardando…" : "Guardar brigada"}
+        </button>
       </div>
     </div>
   );
