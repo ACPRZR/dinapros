@@ -4,11 +4,13 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Waves, Mountain, Home, Route, Zap, Droplets,
-  Droplet, Package, Tent, HeartPulse, Wrench,
-  LifeBuoy, ShowerHead, MoreHorizontal,
+  Activity, Waves, Mountain, Layers, CloudRain, Sun, Flame,
+  Home, Route, Zap, Droplets,
+  Droplet, Package, Tent, ShowerHead, HeartPulse,
+  HeartHandshake, Heart, Building2, Users, Wrench, LifeBuoy,
+  MoreHorizontal,
   Pencil, Copy, Check, ArrowLeft, ArrowRight,
-  Info, HeartHandshake,
+  Info,
   type LucideIcon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -28,8 +30,13 @@ import TerritorialSelector, {
 const TOTAL_STEPS = 5;
 
 const AFECTACION_ICONS: Record<string, LucideIcon> = {
+  "Sismo": Activity,
   "Inundación": Waves,
-  "Huaico / Deslizamiento": Mountain,
+  "Huayco": Mountain,
+  "Deslizamiento": Layers,
+  "Lluvias intensas": CloudRain,
+  "Deficiencia hídrica": Sun,
+  "Incendio forestal": Flame,
   "Colapso de vivienda": Home,
   "Aislamiento vial": Route,
   "Corte de servicios básicos": Zap,
@@ -38,13 +45,17 @@ const AFECTACION_ICONS: Record<string, LucideIcon> = {
 };
 
 const NECESIDAD_ICONS: Record<string, LucideIcon> = {
-  "Agua potable": Droplet,
-  "Alimentos no perecibles": Package,
-  "Carpas y abrigo": Tent,
-  "Atención médica": HeartPulse,
+  "Agua segura": Droplet,
+  "Alimentos": Package,
+  "Alojamiento y abrigo": Tent,
+  "Higiene y saneamiento": ShowerHead,
+  "Salud": HeartPulse,
+  "Apoyo psicosocial": HeartHandshake,
+  "Acompañamiento espiritual": Heart,
+  "Infraestructura": Building2,
+  "Voluntariado": Users,
   "Maquinaria de limpieza": Wrench,
   "Evacuación y rescate": LifeBuoy,
-  "Kits de higiene": ShowerHead,
   "Otros": MoreHorizontal,
 };
 
@@ -399,7 +410,7 @@ export default function IncidenciasWizard() {
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-bold text-fg">Afectación / Problemas</h3>
+                  <h3 className="text-lg font-bold text-fg">Afectación / Eventos</h3>
                   <p className="text-sm text-fg/60 mt-0.5">
                     ¿Qué ocurrió? Puedes seleccionar una o más opciones.
                   </p>

@@ -60,7 +60,7 @@ export default function PanelDeControlPage() {
       .from("incidencias")
       .select("*", { count: "exact", head: true })
       .or(
-        "necesidad_principal.ilike.%Evacuación y rescate%,necesidad_principal.ilike.%Atención médica%",
+        "necesidad_principal.ilike.%Evacuación y rescate%,necesidad_principal.ilike.%Salud%,necesidad_principal.ilike.%Atención médica%",
       );
 
     const { data: brigadaSectors } = await supabase

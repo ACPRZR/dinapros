@@ -102,8 +102,13 @@ export type MiembroBrigada = {
 // ============================================================
 
 export const TIPOS_AFECTACION = [
+  "Sismo",
   "Inundación",
-  "Huaico / Deslizamiento",
+  "Huayco",
+  "Deslizamiento",
+  "Lluvias intensas",
+  "Deficiencia hídrica",
+  "Incendio forestal",
   "Colapso de vivienda",
   "Aislamiento vial",
   "Corte de servicios básicos",
@@ -112,19 +117,24 @@ export const TIPOS_AFECTACION = [
 ] as const;
 
 export const NECESIDADES_PRINCIPALES = [
-  "Agua potable",
-  "Alimentos no perecibles",
-  "Carpas y abrigo",
-  "Atención médica",
+  "Agua segura",
+  "Alimentos",
+  "Alojamiento y abrigo",
+  "Higiene y saneamiento",
+  "Salud",
+  "Apoyo psicosocial",
+  "Acompañamiento espiritual",
+  "Infraestructura",
+  "Voluntariado",
   "Maquinaria de limpieza",
   "Evacuación y rescate",
-  "Kits de higiene",
   "Otros",
 ] as const;
 
 // Necesidades que activan el aviso de contacto de brigada
 export const NECESIDADES_URGENTES = [
   "Evacuación y rescate",
+  "Salud",
   "Atención médica",
 ];
 
