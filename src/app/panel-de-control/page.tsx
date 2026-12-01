@@ -59,7 +59,9 @@ export default function PanelDeControlPage() {
     const { count: criticalCount } = await supabase
       .from("incidencias")
       .select("*", { count: "exact", head: true })
-      .in("necesidad_principal", ["Evacuación y rescate", "Atención médica"]);
+      .or(
+        "necesidad_principal.ilike.%Evacuación y rescate%,necesidad_principal.ilike.%Salud%,necesidad_principal.ilike.%Atención médica%",
+      );
 
     const { data: brigadaSectors } = await supabase
       .from("brigadas")
@@ -570,6 +572,89 @@ function Gauge({ percent }: { percent: number }) {
   );
 }
 
+const HIDDEN_COLUMNS = new Set([
+  "id",
+  "created_by",
+  "centro_poblado_id",
+  "incidencia_id",
+  "sector_id",
+  "tipos_afectacion",
+  "necesidades_principales",
+]);
+
+const COLUMN_LABELS: Record<string, string> = {
+  codigo_auditoria: "Código",
+  codigo_brigada: "Código",
+  incidencia_codigo: "Incidencia vinculada",
+  region_eclesiastica: "Región Eclesiástica",
+  departamento: "Departamento",
+  provincia: "Provincia",
+  distrito: "Distrito",
+  centro_poblado: "Centro poblado",
+  tipo_afectacion: "Afectación",
+  cantidad_hogares: "Hogares",
+  necesidad_principal: "Necesidades",
+  fecha_evento: "Fecha evento",
+  categoria_ayuda: "Categoría",
+  organizacion: "Organización",
+  num_personas: "Personas",
+  fecha_entrega: "Fecha entrega",
+  observaciones: "Detalle del suceso",
+  nombre_brigada: "Brigada",
+  nombre_responsable: "Responsable",
+  telefono_responsable: "Teléfono",
+  created_at: "Registrado",
+};
+
+const TABLE_COLUMN_ORDER: Record<string, string[]> = {
+  incidencias: [
+    "codigo_auditoria",
+    "region_eclesiastica",
+    "departamento",
+    "provincia",
+    "distrito",
+    "centro_poblado",
+    "tipo_afectacion",
+    "cantidad_hogares",
+    "necesidad_principal",
+    "fecha_evento",
+    "observaciones",
+  ],
+  ayudas: [
+    "codigo_auditoria",
+    "incidencia_codigo",
+    "region_eclesiastica",
+    "departamento",
+    "provincia",
+    "distrito",
+    "centro_poblado",
+    "categoria_ayuda",
+    "organizacion",
+    "num_personas",
+    "fecha_entrega",
+    "observaciones",
+  ],
+  brigadas: [
+    "codigo_brigada",
+    "nombre_brigada",
+    "departamento",
+    "region_eclesiastica",
+    "nombre_responsable",
+    "telefono_responsable",
+    "contacto_secundario",
+  ],
+};
+
+function formatCellValue(col: string, val: unknown): string {
+  if (val === null || val === undefined || val === "") return "—";
+  if (Array.isArray(val)) return val.length > 0 ? val.join(", ") : "—";
+  if (col === "created_at" && typeof val === "string") {
+    return new Date(val).toLocaleDateString("es-PE");
+  }
+  const str = String(val);
+  return str.length > 60 ? `${str.slice(0, 60)}…` : str;
+}
+
 // --- Simple data list for non-Resumen tabs ---
 function SimpleList({ table }: { table: string }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
@@ -577,6 +662,7 @@ function SimpleList({ table }: { table: string }) {
 
   useEffect(() => {
     async function load() {
+      setLoadingList(true);
       const supabase = createClient();
       const { data } = await supabase
         .from(table)
@@ -601,19 +687,25 @@ function SimpleList({ table }: { table: string }) {
     );
   }
 
-  const columns = Object.keys(rows[0]).filter(
-    (k) => k !== "id" && k !== "created_by",
+  const availableKeys = Object.keys(rows[0]).filter(
+    (k) => !HIDDEN_COLUMNS.has(k),
   );
+  const preferredOrder = TABLE_COLUMN_ORDER[table] || [];
+  const orderedPreferred = preferredOrder.filter((k) =>
+    availableKeys.includes(k),
+  );
+  const remaining = availableKeys.filter((k) => !preferredOrder.includes(k));
+  const columns = [...orderedPreferred, ...remaining];
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       <div className="bg-card rounded-2xl border border-edge overflow-hidden overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-edge text-dim text-xs uppercase">
               {columns.map((col) => (
-                <th key={col} className="text-left p-3 font-medium">
-                  {col.replace(/_/g, " ")}
+                <th key={col} className="text-left p-3 font-medium whitespace-nowrap">
+                  {COLUMN_LABELS[col] || col.replace(/_/g, " ")}
                 </th>
               ))}
             </tr>
@@ -625,8 +717,14 @@ function SimpleList({ table }: { table: string }) {
                 className="border-b border-edge last:border-0 hover:bg-fg/5"
               >
                 {columns.map((col) => (
-                  <td key={col} className="p-3 text-fg/80">
-                    {String(row[col] ?? "—").slice(0, 50)}
+                  <td key={col} className="p-3 text-fg/80 whitespace-nowrap">
+                    {col === "incidencia_codigo" && row[col] ? (
+                      <span className="text-xs font-mono text-accent bg-accent/10 px-2 py-0.5 rounded">
+                        {String(row[col])}
+                      </span>
+                    ) : (
+                      formatCellValue(col, row[col])
+                    )}
                   </td>
                 ))}
               </tr>
